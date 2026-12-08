@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aakash Patil</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout concept: a Jupyter-style notebook. Sticky toolbar, a hero with a live describe() output, then numbered cells whose gutters run when scrolled into view. Dashboards sit in one Out panel. */
+:root{
+  --bg:#0e1117; --panel:#151b25; --panel-2:#1b2331; --line:#273246;
+  --fg:#dbe3f0; --muted:#8e9bb1;
+  --accent:#f2b45e; --on-accent:#1a1204;
+  --blue:#7aaeff; --teal:#4fd3b3; --pink:#e08ddb; --warn:#ff7b72;
+  --heat-ink:#0a1f1a;
+  --font-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --font-sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f5f7fb; --panel:#ffffff; --panel-2:#eceff5; --line:#d6dce8;
+    --fg:#1b2434; --muted:#5a6980;
+    --accent:#a85f00; --on-accent:#ffffff;
+    --blue:#1f5fd1; --teal:#0b8a6e; --pink:#a2389c; --warn:#c8362b;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f5f7fb; --panel:#ffffff; --panel-2:#eceff5; --line:#d6dce8;
+  --fg:#1b2434; --muted:#5a6980;
+  --accent:#a85f00; --on-accent:#ffffff;
+  --blue:#1f5fd1; --teal:#0b8a6e; --pink:#a2389c; --warn:#c8362b;
+  color-scheme:light;
+}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--font-sans);-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+*{box-sizing:border-box}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1080px;margin:0 auto;padding-block:8px 40px}
+section{scroll-margin-top:76px}
+
+/* toolbar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:9px}
+.file{font:700 13px var(--font-mono);white-space:nowrap}
+.file i{font-style:normal;font-weight:400;color:var(--muted)}
+.nav{display:flex;gap:2px;overflow-x:auto;min-width:0;flex:1}
+.nav a{font:500 12.5px var(--font-mono);color:var(--muted);text-decoration:none;padding:6px 9px;border-radius:4px;white-space:nowrap}
+.nav a:hover{color:var(--fg);background:var(--panel-2)}
+.tools{display:flex;gap:8px;align-items:center;margin-left:auto}
+.kernel{font:12px var(--font-mono);color:var(--muted);white-space:nowrap}
+.kernel b{color:var(--teal);font-weight:500}
+.btn{font:500 12.5px var(--font-mono);color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:6px 11px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+@media (max-width:760px){.nav{order:3;flex-basis:100%}.kernel{display:none}}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px;align-items:center;padding-block:44px 28px}
+@media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr);gap:28px;padding-block:28px 12px}}
+.eyebrow{font:500 12.5px var(--font-mono);color:var(--teal);margin:0 0 14px;letter-spacing:.04em}
+h1{margin:0;font:700 clamp(2.5rem,8vw,4.4rem)/1 var(--font-mono);letter-spacing:-.04em}
+.thesis{margin:18px 0 0;font:500 clamp(1.1rem,2.6vw,1.4rem)/1.4 var(--font-mono);color:var(--accent);text-wrap:balance;max-width:30ch}
+.lede{margin:16px 0 0;color:var(--muted);max-width:56ch}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.lnk{display:inline-flex;align-items:center;gap:8px;font:500 13px var(--font-mono);padding:9px 14px;border:1px solid var(--line);border-radius:5px;color:var(--fg);text-decoration:none;background:var(--panel);transition:transform .15s,border-color .15s}
+.lnk:hover{border-color:var(--accent);transform:translateY(-2px)}
+.lnk.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+
+/* notebook cell visuals */
+.nb{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:0}
+.nb-row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:14px 16px}
+.nb-row + .nb-row{border-top:1px dashed var(--line)}
+.gl{font:500 12px/1.9 var(--font-mono);color:var(--muted)}
+.code{font:13.5px/1.75 var(--font-mono);overflow-x:auto;min-width:0;white-space:pre}
+.k{color:var(--blue)}.s{color:var(--accent)}.c{color:var(--muted);font-style:italic}.n{color:var(--pink)}.f{color:var(--teal)}
+.cursor{display:inline-block;width:.55em;height:1.05em;background:var(--accent);vertical-align:-.15em;margin-left:2px;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+table.df{border-collapse:collapse;font:13px/1.7 var(--font-mono);width:100%}
+table.df th{color:var(--muted);font-weight:400;text-align:right;padding:0 0 4px}
+table.df td{padding:2px 0}
+table.df td:first-child{color:var(--muted)}
+table.df td:last-child{text-align:right;color:var(--fg);font-weight:700}
+@media (max-width:420px){.nb-row{grid-template-columns:minmax(0,1fr);gap:2px}}
+
+/* cells */
+.cell{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;margin-block:56px 0}
+.gutter{font:500 12px/1.9 var(--font-mono);color:var(--muted);text-align:right;padding-top:8px;white-space:nowrap}
+.cell.running .gutter{color:var(--accent)}
+.body{min-width:0}
+@media (max-width:640px){.cell{grid-template-columns:minmax(0,1fr);gap:4px;margin-block-start:44px}.gutter{text-align:left;padding-top:0}}
+.md h2{margin:0 0 6px;font:700 clamp(1.35rem,3.4vw,1.8rem)/1.2 var(--font-mono);letter-spacing:-.02em;text-wrap:balance}
+.md h2 .hash{color:var(--blue);margin-right:.5ch}
+.md .sub{margin:0 0 22px;color:var(--muted);max-width:64ch}
+.cmd{font:13px var(--font-mono);color:var(--muted);margin:0 0 22px}
+.cmd b{color:var(--teal);font-weight:500}
+
+/* tags */
+.tag{display:inline-block;font:500 11.5px var(--font-mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:2px 7px}
+.tag.hot{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+
+/* skills */
+.skills{border-bottom:1px solid var(--line)}
+.skill{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:8px 32px;padding:20px 6px;border-top:1px solid var(--line);transition:background .2s}
+.skill:hover{background:var(--panel)}
+.skill h3{margin:0;font:700 1.05rem/1.3 var(--font-mono)}
+.skill p{margin:0}
+.lbl{font:500 11.5px var(--font-mono);color:var(--accent);letter-spacing:.05em;text-transform:uppercase;margin-right:.8ch}
+@media (max-width:720px){.skill{grid-template-columns:minmax(0,1fr)}}
+
+/* exhibits */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tablist{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--panel-2)}
+.tab{font:500 13px var(--font-mono);color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:12px 18px;cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);background:var(--panel)}
+.pane{padding:22px}
+.note{font:12.5px/1.6 var(--font-mono);color:var(--muted);margin:0 0 18px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 20px;font:13px var(--font-mono);color:var(--muted)}
+.stats b{display:block;color:var(--fg);font-size:1.5rem;line-height:1.2;letter-spacing:-.02em}
+.take{margin:20px 0 0;padding-top:16px;border-top:1px dashed var(--line);font-size:.95rem;color:var(--muted);max-width:70ch}
+.take b{color:var(--fg);font-weight:600}
+.f-row{display:grid;grid-template-columns:170px minmax(0,1fr) 170px;gap:6px 16px;align-items:center;padding-block:7px}
+.f-label{font:500 13px var(--font-mono)}
+.f-track{background:var(--panel-2);border-radius:3px;height:28px;min-width:0}
+.f-bar{height:100%;background:var(--blue);border-radius:3px;transform-origin:left center;transition:filter .15s}
+.f-row:hover .f-bar{filter:brightness(1.15)}
+.f-row.worst .f-bar{background:var(--warn)}
+.f-val{font:13px var(--font-mono);color:var(--muted)}
+.f-val b{color:var(--fg);margin-right:8px}
+.chip{display:inline-block;font:500 11px var(--font-mono);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 50%,var(--line));border-radius:4px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+@media (max-width:640px){.f-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label val" "track track"}.f-label{grid-area:label}.f-val{grid-area:val;text-align:right}.f-track{grid-area:track}}
+.heat-wrap{overflow-x:auto}
+.heat{display:grid;grid-template-columns:76px repeat(8,minmax(40px,1fr));gap:3px;min-width:430px;font:12px var(--font-mono)}
+.heat .h{color:var(--muted);text-align:center;padding:2px 0}
+.heat .r{color:var(--muted);display:flex;align-items:center}
+.heat .cl2{border-radius:3px;text-align:center;padding:7px 0;color:var(--fg)}
+.heat .cl2.off{background:transparent}
+svg.ba{width:100%;height:auto;display:block;touch-action:pan-y}
+svg .grid{stroke:var(--line);stroke-width:1}
+svg .ax{fill:var(--muted);font:12px var(--font-mono)}
+svg .avg{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 4}
+svg .mark{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:3 4}
+svg .mk{fill:var(--accent)}
+svg .line{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+svg .pt{fill:var(--panel);stroke:var(--blue);stroke-width:2}
+svg .act{fill:var(--accent);stroke:var(--panel);stroke-width:2}
+.readout{font:13px var(--font-mono);color:var(--muted);margin:6px 0 0;min-height:1.6em}
+.readout b{color:var(--fg)}
+
+svg .ci{transform-box:fill-box;transform-origin:center}
+svg .ci line{stroke-width:3;stroke-linecap:round}
+svg .rl{fill:var(--fg);font:500 12.5px var(--font-mono)}
+svg .vl{font:700 13px var(--font-mono)}
+/* log */
+.log{position:relative;padding-left:30px;margin:0}
+.log::before{content:"";position:absolute;left:7px;top:10px;bottom:14px;width:2px;background:var(--line)}
+.commit{position:relative;padding-bottom:30px}
+.commit::before{content:"";position:absolute;left:-30px;top:5px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:2px solid var(--blue)}
+.commit.head::before{background:var(--teal);border-color:var(--teal)}
+.c-head{font:13px/1.6 var(--font-mono);color:var(--muted);margin:0 0 4px}
+.c-head .ref{color:var(--teal)}
+.commit h3{margin:0 0 8px;font:700 1.15rem/1.3 var(--font-mono)}
+.commit ul{margin:0;padding-left:1.1em;color:var(--muted);max-width:66ch}
+.commit li{margin-block:3px}
+.case{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px;max-width:680px}
+.case h4{margin:0 0 12px;font:700 .95rem var(--font-mono);color:var(--accent)}
+.case dl{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px 16px;margin:0}
+.case dt{font:500 12px var(--font-mono);color:var(--muted);padding-top:2px}
+.case dd{margin:0}
+
+/* edu + certs */
+.edu h3{margin:0 0 10px;font:700 1rem var(--font-mono)}
+.edu h3.gap{margin-top:28px}
+.certs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+@media (max-width:760px){.certs{grid-template-columns:minmax(0,1fr)}}
+.entry{padding:12px 0;border-top:1px solid var(--line);min-width:0}
+.entry b{display:block;font-weight:600}
+.entry span{color:var(--muted);font-size:.92rem}
+
+/* side quests */
+.quests{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.quest{grid-column:span 2;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 18px 20px;transition:transform .18s,border-color .18s}
+.quest.big{grid-column:span 3}
+.quest:hover{transform:translateY(-3px);border-color:var(--accent)}
+.quest .kind{font:500 11.5px var(--font-mono);color:var(--teal);letter-spacing:.05em;text-transform:uppercase}
+.quest h3{margin:6px 0 8px;font:700 1.1rem/1.3 var(--font-mono)}
+.quest p{margin:0;color:var(--muted);font-size:.95rem}
+@media (max-width:860px){.quests{grid-template-columns:minmax(0,1fr)}.quest,.quest.big{grid-column:auto}}
+
+/* roles */
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:860px){.roles{grid-template-columns:minmax(0,1fr)}}
+.role{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:22px}
+.rank{font:700 12px var(--font-mono);color:var(--accent);letter-spacing:.05em}
+.role h3{margin:4px 0 14px;font:700 1.4rem/1.2 var(--font-mono);letter-spacing:-.02em}
+.match{list-style:none;margin:0;padding:0}
+.match li{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid var(--line)}
+.match b{font:500 12.5px/1.5 var(--font-mono);color:var(--accent)}
+.match span{color:var(--muted);font-size:.93rem}
+@media (max-width:480px){.match li{grid-template-columns:minmax(0,1fr)}}
+.where{margin:18px 0 0;font:13px var(--font-mono);color:var(--muted)}
+
+/* contact */
+.contact{max-width:640px;border-top:1px solid var(--line)}
+.crow{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.crow .k2{font:500 12px var(--font-mono);color:var(--muted)}
+.crow .v{font:500 14px var(--font-mono);overflow-wrap:anywhere;min-width:0}
+.crow .v a{text-decoration:none;border-bottom:1px solid var(--line)}
+.crow .v a:hover{border-color:var(--accent);color:var(--accent)}
+@media (max-width:480px){.crow{grid-template-columns:minmax(0,1fr) auto}.crow .k2{grid-column:1/-1}}
+footer{padding-block:34px 44px;border-top:1px solid var(--line);font:12.5px var(--font-mono);color:var(--muted)}
+footer .in{max-width:1080px;margin:0 auto}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in gut">
+    <div class="file">aakash_patil<i>.ipynb</i></div>
+    <nav class="nav" aria-label="Sections">
+      <a href="#skills">skills</a><a href="#exhibits">exhibits</a><a href="#experience">experience</a><a href="#education">education</a><a href="#side-quests">side-quests</a><a href="#roles">roles</a><a href="#contact">contact</a>
+    </nav>
+    <div class="tools">
+      <span class="kernel"><b>●</b> Python 3 · idle</span>
+      <button class="btn" id="runAll" type="button">▶ Run all</button>
+      <button class="btn" id="theme" type="button" aria-label="Toggle light or dark theme">theme</button>
+    </div>
+  </div>
+</header>
+
+<div class="gut">
+<main>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div>
+      <p class="eyebrow">Data Analyst · Pune, India</p>
+      <h1>Aakash Patil</h1>
+      <p class="thesis">I decide what to measure, build the funnel, and read what it says.</p>
+      <p class="lede">About three years across Jio Platforms and Finarkein Analytics. I design the process, pick the events worth capturing, and turn them into funnels and dashboards that people act on. Next stop is product.</p>
+      <div class="links">
+        <a class="lnk pri" href="#exhibits">See the exhibits</a>
+        <a class="lnk" href="#contact">Contact</a>
+        <a class="lnk" href="https://www.linkedin.com/in/aakash-patil-287014195" target="_blank" rel="noopener">LinkedIn ↗</a>
+        <a class="lnk" href="https://github.com/aakash-patil2001" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </div>
+    <div class="nb" aria-label="Notebook cell showing a summary of Aakash">
+      <div class="nb-row">
+        <span class="gl">In [1]:</span>
+        <div class="code"><div class="cl"><span class="k">import</span> aakash <span class="k">as</span> me</div><div class="cl">me.based_in   <span class="c"># 'Pune, India'</span></div><div class="cl">me.next_role  <span class="c"># 'Product Manager'</span></div><div class="cl">me.<span class="f">describe</span>()<span class="cursor" aria-hidden="true"></span></div></div>
+      </div>
+      <div class="nb-row">
+        <span class="gl">Out[1]:</span>
+        <table class="df">
+          <thead><tr><th></th><th>value</th></tr></thead>
+          <tbody>
+            <tr><td>experience_yrs</td><td>~3</td></tr>
+            <tr><td>companies</td><td>2</td></tr>
+            <tr><td>stores_automated</td><td>500+</td></tr>
+            <tr><td>sites_vibecoded</td><td>20+</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKILLS -->
+  <section id="skills" class="cell" data-cell>
+    <div class="gutter" data-n="2">In [2]:</div>
+    <div class="body md">
+      <h2><span class="hash">##</span>Five skills, and where I showed each</h2>
+      <p class="sub">Every skill points at work I did, not a self-rating.</p>
+      <div class="skills">
+        <article class="skill">
+          <div><h3>Data Analytics</h3><ul class="tags"><li class="tag">SQL</li><li class="tag">DBeaver</li><li class="tag">Excel</li><li class="tag">Python</li><li class="tag">Pandas</li></ul></div>
+          <p><span class="lbl">Shown at</span>My daily work at Finarkein Analytics: funnel metrics, event analysis, and A/B tests.</p>
+        </article>
+        <article class="skill">
+          <div><h3>Business Intelligence</h3><ul class="tags"><li class="tag">Apache Superset</li><li class="tag">Power BI</li><li class="tag">Dashboards</li></ul></div>
+          <p><span class="lbl">Shown at</span>Funnel and usage dashboards at Finarkein, plus analysis of how people actually use them.</p>
+        </article>
+        <article class="skill">
+          <div><h3>Product Management</h3><ul class="tags"><li class="tag">Process design</li><li class="tag">Shipping</li></ul></div>
+          <p><span class="lbl">Shown at</span>The incentive automation at Jio Platforms. As lead BA I designed the process, decided which events to capture, and shipped it to 500+ retail stores across India.</p>
+        </article>
+        <article class="skill">
+          <div><h3>Funnel and Event Analytics</h3><ul class="tags"><li class="tag">Event capture</li><li class="tag">Funnels</li></ul></div>
+          <p><span class="lbl">Shown at</span>The Account Aggregator consent journey at Finarkein, where I worked closely on the journey's events and funnel metrics.</p>
+        </article>
+        <article class="skill">
+          <div><h3>Building with AI</h3><ul class="tags"><li class="tag">Claude</li><li class="tag">Emergent</li><li class="tag">Replit</li></ul></div>
+          <p><span class="lbl">Shown at</span>20+ websites vibecoded, the Kisan Bol hackathon entry, and a LinkedIn series on small Claude tools for everyday problems.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXHIBITS -->
+  <section id="exhibits" class="cell" data-cell>
+    <div class="gutter" data-n="3">In [3]:</div>
+    <div class="body md">
+      <h2><span class="hash">##</span>Exhibits</h2>
+      <p class="sub">The kinds of views I build and read. The numbers are illustrative, not client data.</p>
+      <div class="panel" id="exPanel">
+        <div class="tablist" role="tablist" aria-label="Exhibits">
+          <button class="tab" role="tab" id="t-funnel" aria-controls="p-funnel" aria-selected="true" type="button">Funnel</button>
+          <button class="tab" role="tab" id="t-cohort" aria-controls="p-cohort" aria-selected="false" tabindex="-1" type="button">Cohorts</button>
+          <button class="tab" role="tab" id="t-ab" aria-controls="p-ab" aria-selected="false" tabindex="-1" type="button">A/B test</button>
+        </div>
+        <div class="pane" role="tabpanel" id="p-funnel" aria-labelledby="t-funnel">
+          <p class="note"># consent journey, 10,000 sessions (illustrative)</p>
+          <div class="stats" id="fStats"></div>
+          <div id="fRows"></div>
+          <p class="take" id="fTake"></p>
+        </div>
+        <div class="pane" role="tabpanel" id="p-cohort" aria-labelledby="t-cohort" hidden>
+          <p class="note"># weekly cohorts, % still active (illustrative)</p>
+          <div class="heat-wrap"><div class="heat" id="heat"></div></div>
+          <p class="take" id="cTake"></p>
+        </div>
+        <div class="pane" role="tabpanel" id="p-ab" aria-labelledby="t-ab" hidden>
+          <p class="note"># conversion, control vs variant, 5,000 users per arm (illustrative)</p>
+          <div id="abChart"></div>
+          <div class="stats" id="abStats" style="margin-top:14px"></div>
+          <p class="take" id="abTake"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPERIENCE -->
+  <section id="experience" class="cell" data-cell>
+    <div class="gutter" data-n="4">In [4]:</div>
+    <div class="body md">
+      <h2><span class="hash">##</span>Experience</h2>
+      <p class="cmd"><b>$</b> git log --oneline --author=aakash</p>
+      <div class="log">
+        <div class="commit head">
+          <p class="c-head"><span class="ref">HEAD → main</span> · current</p>
+          <h3>Data Analyst, Finarkein Analytics</h3>
+          <ul>
+            <li>Built funnels and funnel metrics, and worked closely on the Account Aggregator consent journey and its events.</li>
+            <li>Ran before/after analyses of dashboard usage to see what changed after updates.</li>
+          </ul>
+        </div>
+        <div class="commit">
+          <p class="c-head"><span class="ref">origin/jio</span> · previous</p>
+          <h3>Lead Business Analyst, Jio Platforms Ltd.</h3>
+          <ul>
+            <li>Led the business analysis for an incentive automation project covering 500+ retail stores across India.</li>
+            <li>Ran A/B tests on the incentive platform.</li>
+          </ul>
+          <div class="case">
+            <h4>Incentive automation</h4>
+            <dl>
+              <dt>Scope</dt><dd>500+ retail stores across India</dd>
+              <dt>Role</dt><dd>Lead business analyst</dd>
+              <dt>I owned</dt><dd>The process design, and the decision on which events to capture.</dd>
+              <dt>Tested</dt><dd>A/B tests on the incentive platform.</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDUCATION + CERTS -->
+  <section id="education" class="cell" data-cell>
+    <div class="gutter" data-n="5">In [5]:</div>
+    <div class="body md">
+      <h2><span class="hash">##</span>Education and certificates</h2>
+      <p class="sub">Where I studied, and what I certified.</p>
+      <div class="edu">
+        <h3>Education</h3>
+        <div class="entry"><b>B.Tech, Information Technology</b><span>Pillai College of Engineering · 8.2 CGPA</span></div>
+        <h3 class="gap">Certificates</h3>
+        <div class="certs"><div class="entry"><b>Google Analytics Certification</b><span>Google · Jul 2023</span></div><div class="entry"><b>Data Visualisation: Empowering Business with Effective Insights</b><span>Tata Group · Jun 2023</span></div><div class="entry"><b>Power BI Virtual Case Experience</b><span>PwC · Jun 2023</span></div><div class="entry"><b>Data Analytics and Visualization Virtual Experience</b><span>Accenture · Jun 2023</span></div><div class="entry"><b>Python</b><span>Kaggle · May 2021</span></div><div class="entry"><b>Pandas</b><span>Kaggle · May 2021</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SIDE QUESTS -->
+  <section id="side-quests" class="cell" data-cell>
+    <div class="gutter" data-n="6">In [6]:</div>
+    <div class="body md">
+      <h2><span class="hash">##</span>Side quests</h2>
+      <p class="sub">What I build and write when nobody asked me to.</p>
+      <div class="quests">
+        <article class="quest big">
+          <span class="kind">Founder</span>
+          <h3>Oatish Vibes</h3>
+          <p>A cloud kitchen I built and grew. It taught me what a business looks like when you own every number on the menu.</p>
+        </article>
+        <article class="quest big">
+          <span class="kind">Hackathon entry</span>
+          <h3>Kisan Bol</h3>
+          <p>A voice-first farming companion for Indian farmers, built for the Scaler × Wispr Flow hackathon. Farmers speak, and get crop, scheme and weather help.</p>
+        </article>
+        <article class="quest">
+          <span class="kind">Writer</span>
+          <h3>Itihaas</h3>
+          <p>A history buff's newsletter. I wrote it because the past is the best dataset there is.</p>
+        </article>
+        <article class="quest">
+          <span class="kind">LinkedIn series</span>
+          <h3>Tiny Tools, Big Impact</h3>
+          <p>Small Claude artifacts built for everyday problems, one post at a time.</p>
+        </article>
+        <article class="quest">
+          <span class="kind">Builder</span>
+          <h3>20+ sites, vibecoded</h3>
+          <p>Prototypes shipped fast with AI builders, to find out what is worth building properly.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROLES -->
+  <section id="roles" class="cell" data-cell>
+    <div class="gutter" data-n="7">In [7]:</div>
+    <div class="body md">
+      <h2><span class="hash">##</span>Roles I'm after</h2>
+      <p class="cmd"><b>$</b> roles.sort_values('preference')</p>
+      <div class="roles">
+        <article class="role">
+          <span class="rank">PREFERENCE #1</span>
+          <h3>Product Manager</h3>
+          <ul class="match">
+            <li><b>Event capturing</b><span>Decided which events to capture for the Jio incentive system.</span></li>
+            <li><b>Funnel analysis</b><span>Funnel metrics and the Account Aggregator consent journey at Finarkein.</span></li>
+            <li><b>Cohort analysis</b><span>Cohort views of retention and usage.</span></li>
+            <li><b>A/B testing</b><span>Ran A/B tests, including on the Jio incentive platform.</span></li>
+            <li><b>Process to shipped</b><span>Designed the incentive process and shipped it to 500+ stores.</span></li>
+          </ul>
+        </article>
+        <article class="role">
+          <span class="rank">PREFERENCE #2</span>
+          <h3>Senior Data Analyst</h3>
+          <ul class="match">
+            <li><b>SQL and Superset</b><span>Daily querying and dashboards with SQL, DBeaver and Apache Superset.</span></li>
+            <li><b>Funnel metrics</b><span>Defined and tracked funnel metrics at Finarkein.</span></li>
+            <li><b>Dashboards and BI</b><span>Dashboards, and analysis of how people use them.</span></li>
+            <li><b>Experimentation</b><span>A/B test setup and reads, plus before/after analysis of dashboard usage.</span></li>
+            <li><b>Pipelines</b><span>Airflow and Excel are part of the daily toolkit.</span></li>
+          </ul>
+        </article>
+      </div>
+      <p class="where">location: Pune · open to US shifts</p>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="cell" data-cell>
+    <div class="gutter" data-n="8">In [8]:</div>
+    <div class="body md">
+      <h2><span class="hash">##</span>Say hello</h2>
+      <p class="sub">If any of this looks like your next hire, or a good conversation, reach out.</p>
+      <div class="contact">
+        <div class="crow"><span class="k2">email</span><span class="v"><a href="mailto:aakash2001.patil@gmail.com" id="vEmail">aakash2001.patil@gmail.com</a></span><button class="btn" type="button" data-copy="aakash2001.patil@gmail.com">Copy</button></div>
+        <div class="crow"><span class="k2">phone</span><span class="v"><a href="tel:+919326758279" id="vPhone">9326758279</a></span><button class="btn" type="button" data-copy="9326758279">Copy</button></div>
+        <div class="crow"><span class="k2">linkedin</span><span class="v"><a href="https://www.linkedin.com/in/aakash-patil-287014195" target="_blank" rel="noopener">in/aakash-patil-287014195</a></span><button class="btn" type="button" data-copy="https://www.linkedin.com/in/aakash-patil-287014195">Copy</button></div>
+        <div class="crow"><span class="k2">github</span><span class="v"><a href="https://github.com/aakash-patil2001" target="_blank" rel="noopener">aakash-patil2001</a></span><button class="btn" type="button" data-copy="https://github.com/aakash-patil2001">Copy</button></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</div>
+
+<footer class="gut"><div class="in">kernel restarted 8 Dec 2026 · built with Claude</div></footer>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)};
+  var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var canAnim=!reduce&&Element.prototype.animate;
+  var ease='cubic-bezier(.2,.7,.2,1)';
+  var fmt=function(n){return n.toLocaleString('en-IN')};
+
+  /* ---- funnel ---- */
+  var funnel=[['Journey started',10000],['Mobile verified',8420],['Accounts discovered',7150],['Consent approved',5980],['Data fetched',5610]];
+  (function(){
+    var worst=-1,worstStep=2;
+    funnel.forEach(function(s,i){if(i){var st=s[1]/funnel[i-1][1];if(st<worstStep){worstStep=st;worst=i}}});
+    var html='';
+    funnel.forEach(function(s,i){
+      var pct=s[1]/funnel[0][1]*100;
+      var step=i?(s[1]/funnel[i-1][1]*100):100;
+      html+='<div class="f-row'+(i===worst?' worst':'')+'" title="'+s[0]+': '+fmt(s[1])+'">'+
+        '<div class="f-label">'+s[0]+'</div>'+
+        '<div class="f-track"><div class="f-bar" style="width:'+pct.toFixed(1)+'%"></div></div>'+
+        '<div class="f-val"><b>'+fmt(s[1])+'</b>'+(i?step.toFixed(1)+'% continue':'100%')+(i===worst?'<span class="chip">largest drop</span>':'')+'</div></div>';
+    });
+    $('#fRows').innerHTML=html;
+    var end=funnel[funnel.length-1][1]/funnel[0][1]*100;
+    $('#fStats').innerHTML='<div><b>'+fmt(funnel[0][1])+'</b>started</div><div><b>'+fmt(funnel[funnel.length-1][1])+'</b>completed</div><div><b>'+end.toFixed(1)+'%</b>end to end</div>';
+    $('#fTake').innerHTML='<b>How I read it:</b> the largest drop is between <b>'+funnel[worst-1][0]+'</b> and <b>'+funnel[worst][0]+'</b> ('+(100-worstStep*100).toFixed(1)+'% lost). That is the step whose events I would inspect first.';
+  })();
+
+  /* ---- cohorts ---- */
+  var base=[100,62,48,41,37,34,32,31], factor=[1,.98,1.03,1.06,1.1,1.12], rows=[];
+  (function(){
+    var h='<div class="h"></div>';
+    for(var w=0;w<8;w++)h+='<div class="h">W'+w+'</div>';
+    factor.forEach(function(f,ci){
+      var seen=8-ci, row=[];
+      h+='<div class="r">Cohort '+(ci+1)+'</div>';
+      for(var w=0;w<8;w++){
+        if(w>=seen){h+='<div class="cl2 off"></div>';continue}
+        var v=w===0?100:Math.min(99,Math.round(base[w]*f));
+        row.push(v);
+        var ink=v>=55?'color:var(--heat-ink);':'';
+        h+='<div class="cl2" style="'+ink+'background:color-mix(in srgb,var(--teal) '+Math.round(v*0.7)+'%,var(--panel))">'+v+'</div>';
+      }
+      rows.push(row);
+    });
+    $('#heat').innerHTML=h;
+    $('#cTake').innerHTML='<b>How I read it:</b> week-1 retention moves from <b>'+rows[0][1]+'%</b> in the first cohort to <b>'+rows[rows.length-1][1]+'%</b> in the latest. I would check what changed in onboarding between them.';
+  })();
+
+  /* ---- A/B test ---- */
+  (function(){
+    var nA=5000,cA=480,nB=5000,cB=560,z95=1.96;
+    var pA=cA/nA,pB=cB/nB;
+    var seA=Math.sqrt(pA*(1-pA)/nA),seB=Math.sqrt(pB*(1-pB)/nB);
+    var pool=(cA+cB)/(nA+nB),sePool=Math.sqrt(pool*(1-pool)*(1/nA+1/nB));
+    var z=(pB-pA)/sePool;
+    var cdf=function(x){var t=1/(1+0.2316419*Math.abs(x)),d=0.3989423*Math.exp(-x*x/2);var p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+    var pv=2*(1-cdf(Math.abs(z)));
+    var seD=Math.sqrt(seA*seA+seB*seB),dif=pB-pA,lo=dif-z95*seD,hi=dif+z95*seD;
+    var W=480,H=190,l=24,r=24,t=16,b=34,d0=8,d1=13;
+    var x=function(v){return l+(v-d0)/(d1-d0)*(W-l-r)};
+    var s='<svg class="ba" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Variant conversion '+(pB*100).toFixed(1)+' percent against control '+(pA*100).toFixed(1)+' percent, with 95 percent intervals">';
+    for(var v=d0;v<=d1;v++){s+='<line class="grid" x1="'+x(v)+'" x2="'+x(v)+'" y1="'+t+'" y2="'+(H-b)+'"/><text class="ax" x="'+x(v)+'" y="'+(H-12)+'" text-anchor="middle">'+v+'%</text>'}
+    function row(y,label,p,se,color){
+      var a=(p-z95*se)*100,c=(p+z95*se)*100;
+      return '<text class="rl" x="'+l+'" y="'+(y-20)+'">'+label+'</text>'+
+        '<g class="ci" style="stroke:'+color+'"><line x1="'+x(a)+'" x2="'+x(c)+'" y1="'+y+'" y2="'+y+'"/><line x1="'+x(a)+'" x2="'+x(a)+'" y1="'+(y-6)+'" y2="'+(y+6)+'"/><line x1="'+x(c)+'" x2="'+x(c)+'" y1="'+(y-6)+'" y2="'+(y+6)+'"/></g>'+
+        '<circle class="dot" cx="'+x(p*100)+'" cy="'+y+'" r="7" style="fill:'+color+'"/>'+
+        '<text class="vl" x="'+x(p*100)+'" y="'+(y-14)+'" text-anchor="middle" style="fill:'+color+'">'+(p*100).toFixed(1)+'%</text>';
+    }
+    s+=row(62,'A · control',pA,seA,'var(--muted)')+row(128,'B · variant',pB,seB,'var(--teal)')+'</svg>';
+    $('#abChart').innerHTML=s;
+    var ps=pv<0.001?'<0.001':pv.toFixed(3);
+    $('#abStats').innerHTML='<div><b>+'+((pB/pA-1)*100).toFixed(1)+'%</b>relative lift</div><div><b>p = '+ps+'</b>two-sided z-test</div><div><b>+'+(lo*100).toFixed(1)+' to +'+(hi*100).toFixed(1)+' pp</b>95% CI of the difference</div>';
+    $('#abTake').innerHTML='<b>How I read it:</b> '+(lo>0?'the interval for the difference stays above zero, so the lift is unlikely to be noise.':'the interval for the difference includes zero, so I would not call a winner.')+' Before shipping I would still check guardrail metrics and that the sample size was fixed in advance.';
+  })();
+
+  /* ---- animation ---- */
+  function playHero(){
+    if(!canAnim)return;
+    $$('.hero .cl').forEach(function(el,i){el.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:420,delay:200+i*170,easing:ease,fill:'backwards'})});
+    $$('.hero .df tbody tr').forEach(function(el,i){el.animate([{opacity:0},{opacity:1}],{duration:400,delay:950+i*120,fill:'backwards'})});
+  }
+  function playPane(pane){
+    if(!canAnim||!pane)return;
+    $$('.f-bar',pane).forEach(function(b,i){b.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:700,delay:i*120,easing:ease,fill:'backwards'})});
+    $$('.cl2:not(.off)',pane).forEach(function(c,i){c.animate([{opacity:0},{opacity:1}],{duration:380,delay:(i%8)*45+Math.floor(i/8)*30,fill:'backwards'})});
+    $$('.ci',pane).forEach(function(c,i){c.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:700,delay:i*220,easing:ease,fill:'backwards'})});
+    $$('.dot',pane).forEach(function(d,i){d.animate([{opacity:0},{opacity:1}],{duration:400,delay:500+i*220,fill:'backwards'})});
+  }
+  function activePane(){return $$('#exPanel .pane').filter(function(p){return !p.hidden})[0]}
+
+  /* ---- tabs ---- */
+  var tabs=$$('#exPanel .tab');
+  function selectTab(t,focus){
+    tabs.forEach(function(x){var on=x===t;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;$('#'+x.getAttribute('aria-controls')).hidden=!on});
+    if(focus)t.focus();
+    playPane($('#'+t.getAttribute('aria-controls')));
+  }
+  tabs.forEach(function(t,i){
+    t.addEventListener('click',function(){selectTab(t)});
+    t.addEventListener('keydown',function(e){
+      if(e.key==='ArrowRight')selectTab(tabs[(i+1)%tabs.length],true);
+      if(e.key==='ArrowLeft')selectTab(tabs[(i+tabs.length-1)%tabs.length],true);
+    });
+  });
+
+  /* ---- cell gutters run when scrolled into view ---- */
+  function runGutter(cell){
+    var g=$('.gutter',cell);if(!g||reduce)return;
+    var n=g.getAttribute('data-n');
+    g.textContent='In [*]:';cell.classList.add('running');
+    setTimeout(function(){g.textContent='In ['+n+']:';cell.classList.remove('running')},520);
+  }
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){
+      if(!e.isIntersecting)return;
+      io.unobserve(e.target);
+      runGutter(e.target);
+      if(e.target.id==='exhibits')playPane(activePane());
+    })},{threshold:.25});
+    $$('[data-cell]').forEach(function(c){io.observe(c)});
+  }
+
+  $('#runAll').addEventListener('click',function(){
+    playHero();playPane(activePane());
+    $$('[data-cell]').forEach(function(c,i){setTimeout(function(){runGutter(c)},i*140)});
+  });
+  playHero();
+
+  /* ---- theme ---- */
+  $('#theme').addEventListener('click',function(){
+    var root=document.documentElement;
+    var cur=root.getAttribute('data-theme')||(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+    root.setAttribute('data-theme',cur==='light'?'dark':'light');
+  });
+
+  /* ---- copy buttons ---- */
+  $$('[data-copy]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var text=btn.getAttribute('data-copy'),old=btn.textContent;
+      var done=function(msg){btn.textContent=msg;setTimeout(function(){btn.textContent=old},1500)};
+      try{
+        navigator.clipboard.writeText(text).then(function(){done('Copied')},function(){fallback()});
+      }catch(err){fallback()}
+      function fallback(){
+        var v=btn.parentNode.querySelector('.v');
+        try{var rg=document.createRange();rg.selectNodeContents(v);var sel=window.getSelection();sel.removeAllRanges();sel.addRange(rg);done('Selected')}catch(e2){done('Select it')}
+      }
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
